@@ -1,25 +1,57 @@
+import re
 from database import connect, create_table
-
 
 def add_student():
     conn = connect()
     cursor = conn.cursor()
 
-    sid = int(input("Enter Student ID: "))
-    name = input("Enter Name: ")
-    age = int(input("Enter Age: "))
-    course = input("Enter Course: ")
-    email = input("Enter Email: ")
+    try:
+        sid = int(input("Enter Student ID: "))
 
-    cursor.execute(
-        "INSERT INTO students VALUES (?, ?, ?, ?, ?)",
-        (sid, name, age, course, email)
-    )
+        cursor.execute("SELECT id FROM students WHERE id=?", (sid,))
 
-    conn.commit()
-    conn.close()
+        if cursor.fetchone():
+            print("Student ID already exists!")
+            conn.close()
+            return
 
-    print("Student added successfully!")
+        name = input("Enter Name: ").strip()
+
+        if not name:
+            print("Name cannot be empty!")
+            conn.close()
+            return
+
+        age = int(input("Enter Age: "))
+
+        if age <= 0:
+            print("Age must be greater than zero!")
+            conn.close()
+            return
+
+        email = input("Enter Email: ").strip()
+
+        if not re.match(r"^[\w.-]+@[\w.-]+\.\w+$", email):
+            print("Invalid email address!")
+            conn.close()
+            return
+
+        course = input("Enter Course: ")
+
+        cursor.execute(
+            "INSERT INTO students VALUES (?, ?, ?, ?, ?)",
+            (sid, name, age, course, email)
+        )
+
+        conn.commit()
+        print("Student added successfully!")
+
+    except ValueError:
+        print("Please enter a valid number!")
+
+    finally:
+        conn.close()
+
 
 
 def view_students():
@@ -39,21 +71,52 @@ def search_student():
     conn = connect()
     cursor = conn.cursor()
 
-    sid = int(input("Enter Student ID: "))
+    try:
+        sid = int(input("Enter Student ID: "))
 
-    cursor.execute(
-        "SELECT * FROM students WHERE id = ?", (sid,)
-    )
+        cursor.execute(
+            "SELECT * FROM students WHERE id=?", (sid,)
+        )
 
-    student = cursor.fetchone()
+        student = cursor.fetchone()
 
-    if student:
-        print(student)
+        if student:
+            print("\nStudent Details:")
+            print("ID:", student[0])
+            print("Name:", student[1])
+            print("Age:", student[2])
+            print("Course:", student[3])
+            print("Email:", student[4])
+        else:
+            print("Student not found!")
+
+    except ValueError:
+        print("Please enter a valid Student ID!")
+
+    finally:
+        conn.close()
+
+def view_students():
+    conn = connect()
+    cursor = conn.cursor()
+
+    cursor.execute("SELECT * FROM students")
+    students = cursor.fetchall()
+
+    if students:
+        print("\n----- Student Records -----")
+
+        for student in students:
+            print("----------------------")
+            print("ID:", student[0])
+            print("Name:", student[1])
+            print("Age:", student[2])
+            print("Course:", student[3])
+            print("Email:", student[4])
     else:
-        print("Student not found!")
+        print("No student records found!")
 
-    conn.close()
-
+    conn.close()        
 
 def update_student():
     conn = connect()
@@ -85,20 +148,34 @@ def delete_student():
     conn = connect()
     cursor = conn.cursor()
 
-    sid = int(input("Enter Student ID: "))
+    try:
+        sid = int(input("Enter Student ID: "))
 
-    cursor.execute(
-        "DELETE FROM students WHERE id=?", (sid,)
-    )
+        cursor.execute(
+            "SELECT * FROM students WHERE id=?", (sid,)
+        )
 
-    conn.commit()
+        student = cursor.fetchone()
 
-    if cursor.rowcount > 0:
-        print("Student deleted successfully!")
-    else:
-        print("Student not found!")
+        if student:
+            confirm = input("Are you sure you want to delete? (yes/no): ")
 
-    conn.close()
+            if confirm.lower() == "yes":
+                cursor.execute(
+                    "DELETE FROM students WHERE id=?", (sid,)
+                )
+                conn.commit()
+                print("Student deleted successfully!")
+            else:
+                print("Deletion cancelled!")
+        else:
+            print("Student not found!")
+
+    except ValueError:
+        print("Please enter a valid Student ID!")
+
+    finally:
+        conn.close()
 
 
 create_table()
