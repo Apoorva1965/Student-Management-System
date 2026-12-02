@@ -122,28 +122,58 @@ def update_student():
     conn = connect()
     cursor = conn.cursor()
 
-    sid = int(input("Enter Student ID: "))
-    name = input("Enter New Name: ")
-    age = int(input("Enter New Age: "))
-    course = input("Enter New Course: ")
-    email = input("Enter New Email: ")
+    try:
+        sid = int(input("Enter Student ID: "))
 
-    cursor.execute("""
-        UPDATE students
-        SET name=?, age=?, course=?, email=?
-        WHERE id=?
-    """, (name, age, course, email, sid))
+        cursor.execute(
+            "SELECT * FROM students WHERE id=?", (sid,)
+        )
 
-    conn.commit()
+        student = cursor.fetchone()
 
-    if cursor.rowcount > 0:
+        if not student:
+            print("Student not found!")
+            return
+
+        name = input("Enter New Name: ").strip()
+
+        if not name:
+            print("Name cannot be empty!")
+            return
+
+        age = int(input("Enter New Age: "))
+
+        if age <= 0:
+            print("Age must be greater than zero!")
+            return
+
+        course = input("Enter New Course: ").strip()
+
+        if not course:
+            print("Course cannot be empty!")
+            return
+
+        email = input("Enter New Email: ").strip()
+
+        if not re.match(r"^[\w.-]+@[\w.-]+\.\w+$", email):
+            print("Invalid email address!")
+            return
+
+        cursor.execute("""
+            UPDATE students
+            SET name=?, age=?, course=?, email=?
+            WHERE id=?
+        """, (name, age, course, email, sid))
+
+        conn.commit()
+
         print("Student updated successfully!")
-    else:
-        print("Student not found!")
 
-    conn.close()
+    except ValueError:
+        print("Please enter valid information!")
 
-
+    finally:
+        conn.close()
 def delete_student():
     conn = connect()
     cursor = conn.cursor()
